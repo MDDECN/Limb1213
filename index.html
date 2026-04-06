@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduNetwork | Shalom Aleichem</title>
+    <style>
+        :root { --primary: #1a2a3a; --secondary: #00a8ff; --bg: #f0f2f5; --white: #ffffff; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); margin: 0; color: #333; }
+        header { background: var(--primary); color: white; padding: 0.8rem 2rem; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .search-bar { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); padding: 8px 15px; border-radius: 20px; color: white; width: 300px; outline: none; }
+        .main-container { display: grid; grid-template-columns: 280px 1fr 300px; gap: 25px; width: 95%; max-width: 1300px; margin: 25px auto; }
+        .card { background: var(--white); border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .post-creator { background: var(--white); padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 25px; border-top: 4px solid var(--secondary); }
+        input[type="text"], select, textarea { width: 100%; margin-bottom: 12px; padding: 12px; border: 1px solid #e0e0e0; border-radius: 8px; box-sizing: border-box; background: #fafafa; }
+        .btn-post { background: var(--secondary); color: white; border: none; padding: 12px 25px; border-radius: 8px; cursor: pointer; font-weight: 600; width: 100%; transition: 0.2s; }
+        .btn-post:hover { background: #0086cc; transform: translateY(-1px); }
+        .feed-post { background: var(--white); padding: 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: 0.3s; }
+        .post-header { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; }
+        .user-avatar { width: 45px; height: 45px; background: #4a90e2; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+        .post-tag { background: #e3f2fd; color: #1976d2; padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; margin-left: auto; }
+        .video-box { width: 100%; aspect-ratio: 16/9; background: #111; border-radius: 8px; margin: 15px 0; display: flex; align-items: center; justify-content: center; color: #666; font-size: 14px; border: 1px dashed #444; }
+        @media (max-width: 1000px) { .main-container { grid-template-columns: 1fr; } .sidebar, .widgets { display: none; } }
+    </style>
+</head>
+<body>
+
+<header>
+    <div style="font-size: 1.5rem;"><strong>Edu</strong>Network</div>
+    <input type="text" id="globalSearch" class="search-bar" placeholder="Search knowledge..." oninput="filterPosts()">
+    <nav>
+        <button id="authBtn" style="background:var(--secondary); color:white; border:none; padding:8px 20px; border-radius:6px; cursor:pointer; font-weight:bold;">Student Login</button>
+    </nav>
+</header>
+
+<div class="main-container">
+    <aside class="sidebar">
+        <div class="card">
+            <div style="text-align:center;">
+                <div class="user-avatar" style="width:80px; height:80px; margin:0 auto 15px; font-size:24px;">SA</div>
+                <h3 id="userName">Welcome, Guest</h3>
+                <p style="color:#666; font-size:14px;">Shalom Aleichem Member</p>
+            </div>
+            <hr style="border:0; border-top:1px solid #eee; margin:15px 0;">
+            <p><strong>Followers:</strong> 0</p>
+            <p><strong>Following:</strong> 0</p>
+        </div>
+        <div class="card">
+            <h4>Private Messages</h4>
+            <p style="font-size:13px; color:#888;">Connect with mentors privately.</p>
+        </div>
+    </aside>
+
+    <main class="content">
+        <div class="post-creator">
+            <h3 style="margin-top:0;">Share Educational Content</h3>
+            <input type="text" id="postTitle" placeholder="Lesson Title">
+            <select id="postCategory">
+                <option value="General">Topic</option>
+                <option value="Science">Science</option>
+                <option value="Tech">Technology</option>
+                <option value="Language">Language</option>
+                <option value="History">History</option>
+            </select>
+            <textarea id="postContent" placeholder="Explain the concept..."></textarea>
+            <div style="display:flex; gap:10px;">
+                <button onclick="alert('Storage integration required for video uploads')" style="background:#f0f0f0; border:none; padding:10px; border-radius:8px; cursor:pointer; flex:1;">Attach Video</button>
+                <button class="btn-post" onclick="submitPost()" style="flex:2;">Post Insight</button>
+            </div>
+        </div>
+
+        <div id="mainFeed"></div>
+    </main>
+
+    <section class="widgets">
+        <div class="card">
+            <h4>Top Educators</h4>
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                <div class="user-avatar" style="width:30px; height:30px; font-size:12px;">P</div>
+                <span>Prof. Einstein</span>
+                <button style="margin-left:auto; font-size:12px; color:var(--secondary); border:none; background:none; cursor:pointer;">Follow</button>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAgCA2MwHAv11vqOt73YIqGLfUs0IB3fhw",
+        authDomain: "shalom-aleichem.firebaseapp.com",
+        projectId: "shalom-aleichem",
+        storageBucket: "shalom-aleichem.firebasestorage.app",
+        messagingSenderId: "897147485299",
+        appId: "1:897147485299:web:a4f4f3fa555a2c49a4be06"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    window.submitPost = async () => {
+        const title = document.getElementById('postTitle').value;
+        const category = document.getElementById('postCategory').value;
+        const content = document.getElementById('postContent').value;
+
+        if (title && content) {
+            await addDoc(collection(db, "edu_posts"), {
+                title: title,
+                category: category,
+                content: content,
+                author: "Anonymous Student",
+                timestamp: serverTimestamp()
+            });
+            document.getElementById('postTitle').value = "";
+            document.getElementById('postContent').value = "";
+        }
+    };
+
+    const q = query(collection(db, "edu_posts"), orderBy("timestamp", "desc"));
+    onSnapshot(q, (snapshot) => {
+        const feed = document.getElementById('mainFeed');
+        feed.innerHTML = "";
+        snapshot.forEach((doc) => {
+            const data = doc.data();
+            const time = data.timestamp ? new Date(data.timestamp.seconds * 1000).toLocaleString() : "Syncing...";
+            feed.innerHTML += `
+                <div class="feed-post">
+                    <div class="post-header">
+                        <div class="user-avatar">${data.author[0]}</div>
+                        <div>
+                            <strong>${data.author}</strong><br>
+                            <span style="font-size:11px; color:#999;">${time}</span>
+                        </div>
+                        <span class="post-tag">${data.category}</span>
+                    </div>
+                    <h2 style="margin:10px 0; color:var(--primary);">${data.title}</h2>
+                    <p style="line-height:1.6; color:#444;">${data.content}</p>
+                    <div class="video-box">Educational Video Attached</div>
+                    <div style="display:flex; gap:20px; font-size:13px; color:#777; border-top:1px solid #eee; padding-top:15px;">
+                        <span style="cursor:pointer;">Helpful (0)</span>
+                        <span style="cursor:pointer;">Discussion (0)</span>
+                        <span style="cursor:pointer;">Save to Library</span>
+                    </div>
+                </div>
+            `;
+        });
+    });
+
+    window.filterPosts = () => {
+        const val = document.getElementById('globalSearch').value.toLowerCase();
+        const posts = document.querySelectorAll('.feed-post');
+        posts.forEach(p => {
+            const text = p.innerText.toLowerCase();
+            p.style.display = text.includes(val) ? "block" : "none";
+        });
+    };
+</script>
+
+</body>
+</html>
+
